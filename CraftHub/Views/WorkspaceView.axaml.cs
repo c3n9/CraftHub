@@ -40,12 +40,12 @@ namespace CraftHub.Views;
 public partial class WorkspaceView : UserControl
 {
 
-    private TextEditor? _jsonEditor;
-    private Button? _jsonErrorButton;
-    private Button? _jsonFindButton;
+    private TextEditor? _textEditor;
+    private Button? _editorErrorButton;
+    private Button? _editorFindButton;
 
 
-    // Guards the two-way sync between the editor and WorkspaceViewModel.RawJsonText
+    // Guards the two-way sync between the editor and WorkspaceViewModel.RawEditorText
     // so an echo from one side does not bounce back and re-trigger the other.
     private bool _suppressEditorSync;
 
@@ -74,7 +74,9 @@ public partial class WorkspaceView : UserControl
             if (DataContext is WorkspaceViewModel vm)
                 await vm.RefreshClipboardStateAsync();
         };
-        InitJsonEditor();
+        InitTextEditor();
+        AddHandler(KeyDownEvent, OnWorkspacePreviewKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, OnWorkspacePreviewPointerPressed, RoutingStrategies.Tunnel);
 
         // Recompute toolbar overflow when the toolbar is resized.
         ToolbarRoot.SizeChanged += (_, _) => ScheduleOverflowUpdate();
@@ -103,41 +105,41 @@ public partial class WorkspaceView : UserControl
         RemoveColumnFormulaMenuItem.IsVisible = hasColumnFormula;
     }
 
-    //  JSON editor (AvaloniaEdit)
+    //  Source editor (AvaloniaEdit)
 
-    private void InitJsonEditor()
+    private void InitTextEditor()
     {
-        _jsonEditor      = this.FindControl<TextEditor>("JsonEditor");
-        _jsonErrorButton = this.FindControl<Button>("JsonErrorButton");
-        _jsonFindButton  = this.FindControl<Button>("JsonFindButton");
+        _textEditor      = this.FindControl<TextEditor>("SourceEditor");
+        _editorErrorButton = this.FindControl<Button>("EditorErrorButton");
+        _editorFindButton  = this.FindControl<Button>("EditorFindButton");
 
-        if (_jsonEditor != null)
+        if (_textEditor != null)
         {
-            _jsonEditor.Options.IndentationSize = 2;
-            JsonHighlightingHelper.ApplySelectionColors(_jsonEditor);
-            _jsonEditor.TextChanged += OnEditorTextChanged;
+            _textEditor.Options.IndentationSize = 2;
+            JsonHighlightingHelper.ApplySelectionColors(_textEditor);
+            _textEditor.TextChanged += OnEditorTextChanged;
             // Handle Ctrl+F / Ctrl+H ourselves (Tunnel, so before AvaloniaEdit's built-in) to make
             // them toggle the search panel — pressing the same combo again closes it.
-            _jsonEditor.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
-            ApplyJsonSyntaxTheme();
-            _jsonEditor.AttachedToVisualTree += (_, _) =>
+            _textEditor.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
+            ApplySyntaxTheme();
+            _textEditor.AttachedToVisualTree += (_, _) =>
             {
-                ApplyJsonSyntaxTheme();
+                ApplySyntaxTheme();
                 if (Application.Current != null)
                     Application.Current.ActualThemeVariantChanged += OnAppThemeVariantChanged;
             };
-            _jsonEditor.DetachedFromVisualTree += (_, _) =>
+            _textEditor.DetachedFromVisualTree += (_, _) =>
             {
                 if (Application.Current != null)
                     Application.Current.ActualThemeVariantChanged -= OnAppThemeVariantChanged;
             };
         }
 
-        if (_jsonErrorButton != null)
-            _jsonErrorButton.Click += OnErrorButtonClick;
+        if (_editorErrorButton != null)
+            _editorErrorButton.Click += OnErrorButtonClick;
 
-        if (_jsonFindButton != null)
-            _jsonFindButton.Click += (_, _) => ToggleSearchPanel(replace: false);
+        if (_editorFindButton != null)
+            _editorFindButton.Click += (_, _) => ToggleSearchPanel(replace: false);
     }
 
     private void OnEditorKeyDown(object? sender, KeyEventArgs e)
@@ -160,7 +162,7 @@ public partial class WorkspaceView : UserControl
     // or closes it when the same combo is pressed again.
     private void ToggleSearchPanel(bool replace)
     {
-        if (_jsonEditor?.SearchPanel is not { } panel) return;
+        if (_textEditor?.SearchPanel is not { } panel) return;
 
         if (panel.IsOpened && panel.IsReplaceMode == replace)
         {
@@ -173,51 +175,57 @@ public partial class WorkspaceView : UserControl
         }
     }
 
-    private void OnAppThemeVariantChanged(object? sender, EventArgs e) => ApplyJsonSyntaxTheme();
+    private void OnAppThemeVariantChanged(object? sender, EventArgs e) => ApplySyntaxTheme();
 
     // ActualThemeVariant on Application.Current is what ThemeService itself drives
     // (app.RequestedThemeVariant), and is reliable to read directly — unlike resolving a *keyed
     // resource* via Application.Current.TryFindResource, which can pick the wrong theme
-    // dictionary (see SearchHighlightConverter). _jsonEditor.ActualThemeVariant was tried first
+    // dictionary (see SearchHighlightConverter). _textEditor.ActualThemeVariant was tried first
     // but returned a stale/wrong value even after the control was attached.
-    private void ApplyJsonSyntaxTheme()
+    private void ApplySyntaxTheme()
     {
-        if (_jsonEditor == null) return;
-        _jsonEditor.SyntaxHighlighting = JsonHighlightingHelper.ForCurrentTheme();
+        if (_textEditor == null) return;
+        _textEditor.SyntaxHighlighting = _currentVm?.IsXmlDocument == true
+            ? JsonHighlightingHelper.XmlForCurrentTheme()
+            : JsonHighlightingHelper.ForCurrentTheme();
     }
 
     // Editor -> view-model
     private void OnEditorTextChanged(object? sender, EventArgs e)
     {
-        if (_suppressEditorSync || _currentVm == null || _jsonEditor == null) return;
+        if (_suppressEditorSync || _currentVm == null || _textEditor == null) return;
         _suppressEditorSync = true;
-        _currentVm.RawJsonText = _jsonEditor.Text;
+        _currentVm.RawEditorText = _textEditor.Text;
         _suppressEditorSync = false;
     }
 
     // View-model -> editor
     private void PushTextToEditor(string text)
     {
-        if (_jsonEditor == null || _suppressEditorSync || _jsonEditor.Text == text) return;
+        if (_textEditor == null || _suppressEditorSync || _textEditor.Text == text) return;
         _suppressEditorSync = true;
-        _jsonEditor.Text = text ?? string.Empty;
+        // Keep formatting and XML table changes in the native undo stack.
+        if (_currentVm?.IsXmlDocument == true && _textEditor.Document is { } document)
+            document.Replace(0, document.TextLength, text);
+        else
+            _textEditor.Text = text;
         _suppressEditorSync = false;
     }
 
     private void OnErrorButtonClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not WorkspaceViewModel vm || vm.JsonEditorErrorLine < 0) return;
-        NavigateToLine((int)vm.JsonEditorErrorLine);
+        if (DataContext is not WorkspaceViewModel vm || vm.EditorErrorLine < 0) return;
+        NavigateToLine((int)vm.EditorErrorLine);
     }
 
-    // JsonException.LineNumber is 0-based; AvaloniaEdit lines are 1-based.
+    // The workspace reports zero-based line numbers.
     private void NavigateToLine(int lineIndex)
     {
-        if (_jsonEditor?.Document is not { } doc) return;
+        if (_textEditor?.Document is not { } doc) return;
         var line = Math.Clamp(lineIndex + 1, 1, doc.LineCount);
-        _jsonEditor.ScrollToLine(line);
-        _jsonEditor.CaretOffset = doc.GetLineByNumber(line).Offset;
-        _jsonEditor.TextArea.Focus();
+        _textEditor.ScrollToLine(line);
+        _textEditor.CaretOffset = doc.GetLineByNumber(line).Offset;
+        _textEditor.TextArea.Focus();
     }
 
     private void OnSearchKeyDown(object? sender, KeyEventArgs e)
@@ -725,6 +733,58 @@ public partial class WorkspaceView : UserControl
             commit.Row.GetKind(commit.PropName), commit.Text, DataGrid);
     }
 
+    private (WorkspaceViewModel Workspace, XmlTableRow Row, bool IsName, string Text)? _pendingXmlEdit;
+
+    private void OnXmlBeginningEdit(object? sender, DataGridBeginningEditEventArgs e)
+    {
+        if (e.Row.DataContext is XmlTableRow row)
+            e.Cancel = e.Column.Tag is "Name" ? !row.CanRename : !row.CanEditValue;
+    }
+
+    private void OnXmlCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
+    {
+        if (e.EditAction == DataGridEditAction.Commit && _currentVm is { } vm &&
+            e.Row.DataContext is XmlTableRow row && e.EditingElement is TextBox box)
+            _pendingXmlEdit = (vm, row, e.Column.Tag is "Name", box.Text ?? string.Empty);
+    }
+
+    private void OnXmlCellEditEnded(object? sender, DataGridCellEditEndedEventArgs e)
+    {
+        // Updating ItemsSource must wait until the grid has released the cell editor.
+        if (e.EditAction == DataGridEditAction.Commit)
+            Dispatcher.UIThread.Post(FlushXmlEdit, DispatcherPriority.Input);
+        else
+            _pendingXmlEdit = null;
+    }
+
+    private void FlushXmlEdit()
+    {
+        if (_pendingXmlEdit is not { } edit) return;
+        _pendingXmlEdit = null;
+        edit.Workspace.EditXmlCell(edit.Row, edit.IsName, edit.Text);
+    }
+
+    private void OnWorkspacePreviewKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_currentVm?.IsXmlTableMode == true && e.KeyModifiers.HasFlag(KeyModifiers.Control) &&
+            e.Key is Key.S or Key.Enter)
+        {
+            XmlGrid.CommitEdit();
+            FlushXmlEdit();
+            if (e.Key == Key.Enter) e.Handled = true;
+        }
+    }
+
+    private void OnWorkspacePreviewPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (_currentVm?.IsXmlTableMode == true && e.Source is Visual source &&
+            source != XmlGrid && !source.GetVisualAncestors().Contains(XmlGrid))
+        {
+            XmlGrid.CommitEdit();
+            FlushXmlEdit();
+        }
+    }
+
     /// <summary>Posted rather than run inline. This arrives while the DataGrid is still finishing
     /// the edit that triggered it, and rebuilding the rows means tearing down ItemsSource — doing
     /// that underneath the grid's own edit bookkeeping crashed it, which is what typing a formula
@@ -805,21 +865,29 @@ public partial class WorkspaceView : UserControl
             vm.ToggleReplaceRequested += OnToggleReplaceRequested;
             vm.FormulaVisualsChanged += OnFormulaVisualsChanged;
             RebuildColumns(vm);
-            PushTextToEditor(vm.RawJsonText); // seed the editor for this tab
+            PushTextToEditor(vm.RawEditorText); // seed the editor for this tab
+            _textEditor?.Document?.UndoStack.ClearAll();
+            ApplySyntaxTheme();
             ScheduleOverflowUpdate();
         }
     }
 
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // Keep the editor in sync when the raw JSON is changed by the view-model
-        // (entering JSON mode, prettify/minify, import).
-        if (e.PropertyName == nameof(WorkspaceViewModel.RawJsonText))
-            PushTextToEditor(_currentVm?.RawJsonText ?? string.Empty);
+        // Keep the source editor in sync when a command updates the document.
+        if (e.PropertyName == nameof(WorkspaceViewModel.RawEditorText))
+            PushTextToEditor(_currentVm?.RawEditorText ?? string.Empty);
+
+        if (e.PropertyName == nameof(WorkspaceViewModel.IsXmlDocument))
+        {
+            _textEditor?.Document?.UndoStack.ClearAll();
+            ApplySyntaxTheme();
+        }
 
         // Switching between table / JSON mode changes which buttons are shown,
         // so the overflow split must be recomputed.
-        if (e.PropertyName is nameof(WorkspaceViewModel.IsJsonEditorMode)
+        if (e.PropertyName is nameof(WorkspaceViewModel.IsTextEditorMode)
+            or nameof(WorkspaceViewModel.IsXmlDocument) or nameof(WorkspaceViewModel.IsXmlTableMode)
             or nameof(WorkspaceViewModel.IsTableEditorMode))
             ScheduleOverflowUpdate();
     }
@@ -844,12 +912,21 @@ public partial class WorkspaceView : UserControl
     private void UpdateToolbarOverflow()
     {
         if (ToolbarRoot == null || ToolbarButtons == null || OverflowButton == null || LeadSep == null ||
-            BtnImportJson == null || BtnExportJson == null || BtnImportClass == null || BtnExportClass == null)
+            BtnOpenDocument == null || BtnNewXml == null || BtnExportJson == null || BtnImportClass == null || BtnExportClass == null)
             return;
 
-        // Display order; overflow priority runs from the end (Export Class overflows first).
-        var candidates = new Button[] { BtnImportJson, BtnExportJson, BtnImportClass, BtnExportClass };
-        var menus = new MenuItem[] { MiImportJson, MiExportJson, MiImportClass, MiExportClass };
+        var isXml = _currentVm?.IsXmlDocument == true;
+        var candidates = isXml
+            ? new[] { BtnOpenDocument, BtnNewXml }
+            : new[] { BtnOpenDocument, BtnNewXml, BtnExportJson, BtnImportClass, BtnExportClass };
+        var menus = isXml
+            ? new[] { MiOpenDocument, MiNewXml }
+            : new[] { MiOpenDocument, MiNewXml, MiExportJson, MiImportClass, MiExportClass };
+        if (isXml)
+        {
+            BtnExportJson.IsVisible = BtnImportClass.IsVisible = BtnExportClass.IsVisible = false;
+            MiExportJson.IsVisible = MiImportClass.IsVisible = MiExportClass.IsVisible = false;
+        }
         const double spacing = 4;
 
         // Cache the natural width of anything currently laid out so hidden items can still be sized.

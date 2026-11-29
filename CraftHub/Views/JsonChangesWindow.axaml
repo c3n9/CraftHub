@@ -57,19 +57,22 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem Header="{DynamicResource DiffSaveJsonPatchBtn}"
+                                          IsVisible="{Binding IsJson}"
                                           Command="{Binding SaveJsonPatchCommand}">
                                     <MenuItem.Icon>
                                         <materialIcons:MaterialIcon Kind="CodeJson" Width="16" Height="16" />
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <Separator />
+                                <Separator IsVisible="{Binding IsJson}" />
                                 <MenuItem Header="{DynamicResource DiffSaveMarkdownBtn}"
+                                          IsVisible="{Binding IsJson}"
                                           Command="{Binding SaveMarkdownReportCommand}">
                                     <MenuItem.Icon>
                                         <materialIcons:MaterialIcon Kind="LanguageMarkdownOutline" Width="16" Height="16" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem Header="{DynamicResource DiffSaveHtmlBtn}"
+                                          IsVisible="{Binding IsJson}"
                                           Command="{Binding SaveHtmlReportCommand}">
                                     <MenuItem.Icon>
                                         <materialIcons:MaterialIcon Kind="LanguageHtml5" Width="16" Height="16" />
@@ -86,7 +89,7 @@
             <TabItem Header="{DynamicResource DiffTabText}">
                 <views:DiffView DataContext="{Binding Diff}" />
             </TabItem>
-            <TabItem Header="{DynamicResource DiffTabStructural}">
+            <TabItem Header="{DynamicResource DiffTabStructural}" IsVisible="{Binding IsJson}">
                 <views:StructuralDiffView DataContext="{Binding Structural}" />
             </TabItem>
         </TabControl>

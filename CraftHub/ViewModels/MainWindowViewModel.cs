@@ -68,15 +68,13 @@ public partial class MainWindowViewModel : ViewModelBase
 
     /// <summary>
     /// Opens a file picked in the explorer inside a workspace tab: reuses the current tab
-    /// when it is empty, otherwise creates a new one. C# files load the class schema,
-    /// everything else is imported as JSON.
+    /// when it is empty, otherwise creates a new one.
     /// </summary>
     private async void OnFileOpenRequested(string path) => await OpenFileIntoWorkspaceAsync(path);
 
     /// <summary>
     /// Opens a single file into a workspace tab: reuses the current tab if it is empty,
-    /// otherwise creates a new one. Routes .cs files to the class importer, everything else
-    /// to the JSON importer.
+    /// otherwise creates a new one. Routes .cs files to the class importer.
     /// </summary>
     private async Task OpenFileIntoWorkspaceAsync(string path)
     {
@@ -92,7 +90,7 @@ public partial class MainWindowViewModel : ViewModelBase
             }
 
             var target = SelectedWorkspace;
-            var reuseEmpty = target is { Properties.Count: 0, Rows.Count: 0 };
+            var reuseEmpty = target is { IsEmpty: true };
 
             if (target == null || !reuseEmpty)
             {
@@ -228,9 +226,9 @@ public partial class MainWindowViewModel : ViewModelBase
     private Task ShowJsonComparer()
         => _dialogService.ShowJsonComparerAsync(
             // Resolved at click time, so the buttons always target whichever tab is active then.
-            getCurrentDocument: async () => SelectedWorkspace == null
-                ? null
-                : await SelectedWorkspace.GetCurrentCanonicalJsonAsync(),
+            getCurrentDocument: async () => SelectedWorkspace is { IsXmlDocument: false } workspace
+                ? await workspace.GetCurrentCanonicalJsonAsync()
+                : null,
             getBaselineDocument: () => Task.FromResult(SelectedWorkspace?.BaselineJsonSnapshot));
 
     [RelayCommand]
@@ -521,7 +519,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     /// <summary>
     /// Creates a new workspace tab and returns it, or returns null if the 15-tab limit is reached.
-    /// Used both by the "+" button and by WorkspaceViewModel.ImportJsonAsync for multi-file import.
+    /// Used by the "+" button and when an open document needs a new tab.
     /// </summary>
     private WorkspaceViewModel? TryAddWorkspace()
     {
@@ -535,6 +533,7 @@ public partial class MainWindowViewModel : ViewModelBase
         vm.Header = $"Tab {Workspaces.Count + 1}";
         vm.CloseRequested += OnWorkspaceCloseRequested;
         vm.RequestNewWorkspace = TryAddWorkspace;   // propagate so imported tabs can also multi-import
+        vm.OpenXmlDocument = OpenFileIntoWorkspaceAsync;
         vm.GetProjectRoot = () => FileExplorer.RootPath;   // default Save-As folder
         vm.FileSaved = OnWorkspaceFileSaved;               // refresh the tree after saving
         Workspaces.Add(vm);
@@ -549,7 +548,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private void OnNewFileRequested(string path)
     {
         var target = SelectedWorkspace;
-        var reuseEmpty = target is { Properties.Count: 0, Rows.Count: 0 };
+        var reuseEmpty = target is { IsEmpty: true };
 
         if (target == null || !reuseEmpty)
         {

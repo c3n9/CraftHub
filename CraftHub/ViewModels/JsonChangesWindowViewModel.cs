@@ -25,8 +25,9 @@ public sealed partial class JsonChangesWindowViewModel : ObservableObject
     private readonly string _oldLabel;
     private readonly string _newLabel;
 
-    public DiffViewModel Diff { get; } = new();
+    public DiffViewModel Diff { get; }
     public StructuralDiffViewModel Structural { get; } = new();
+    public bool IsJson => Diff.UseJsonOptions;
 
     [ObservableProperty] private string _title;
 
@@ -45,7 +46,8 @@ public sealed partial class JsonChangesWindowViewModel : ObservableObject
         string newLabel,
         IDialogService dialogService,
         IFileDialogService fileDialogService,
-        bool isConfirmMode = false)
+        bool isConfirmMode = false,
+        bool isXml = false)
     {
         _title = title;
         _oldLabel = oldLabel;
@@ -53,11 +55,13 @@ public sealed partial class JsonChangesWindowViewModel : ObservableObject
         _dialogService = dialogService;
         _fileDialogService = fileDialogService;
         IsConfirmMode = isConfirmMode;
+        Diff = new DiffViewModel(useJsonOptions: !isXml);
 
         // The structural view compares the *normalized* text, so it reruns whenever the text diff
         // does — including when a comparison option changes.
-        Diff.NormalizedTextsChanged += () =>
-            _ = Structural.SetTextsAsync(Diff.NormalizedOld, Diff.NormalizedNew);
+        if (IsJson)
+            Diff.NormalizedTextsChanged += () =>
+                _ = Structural.SetTextsAsync(Diff.NormalizedOld, Diff.NormalizedNew);
     }
 
     [RelayCommand]
@@ -72,7 +76,7 @@ public sealed partial class JsonChangesWindowViewModel : ObservableObject
     /// <summary>Built from the normalized text the view is actually showing, so a copied patch
     /// always matches what the user just looked at (including the ignore-key-order toggle).</summary>
     private string BuildPatch() =>
-        DiffEngine.BuildUnifiedPatch(Diff.NormalizedOld, Diff.NormalizedNew, _oldLabel, _newLabel);
+        DiffEngine.BuildUnifiedPatch(Diff.NormalizedOld, Diff.NormalizedNew, _oldLabel, _newLabel, ignoreWhitespace: IsJson);
 
     [RelayCommand]
     private async Task CopyDiffAsync()

@@ -53,17 +53,17 @@ public interface IDialogService
     /// </summary>
     /// <summary>
     /// Shows the diff window as a modal gate before writing to disk: the same side-by-side/unified
-    /// and structural views as <see cref="ShowJsonChangesWindowAsync"/>, plus Save/Cancel and a
+    /// and structural views as <see cref="ShowDocumentChangesWindowAsync"/>, plus Save/Cancel and a
     /// "don't show again" opt-out. Cancelling (or closing the window) reports Proceed = false.
     /// </summary>
-    Task<JsonDiffResult> ShowJsonDiffAsync(string title, string oldLabel, string newLabel, string oldText, string newText);
+    Task<JsonDiffResult> ShowDocumentDiffAsync(string title, string oldLabel, string newLabel, string oldText, string newText, bool isXml = false);
 
     /// <summary>
     /// Opens the full "show changes" window comparing <paramref name="oldText"/> (last saved) with
     /// <paramref name="newText"/> (current). Non-modal: the caller keeps working while it's open,
     /// so this returns as soon as the window is shown, not when it closes.
     /// </summary>
-    Task ShowJsonChangesWindowAsync(string title, string oldLabel, string newLabel, string oldText, string newText);
+    Task ShowDocumentChangesWindowAsync(string title, string oldLabel, string newLabel, string oldText, string newText, bool isXml = false);
 
     /// <summary>
     /// Opens the standalone JSON comparer. Non-modal, like the changes window. The two delegates

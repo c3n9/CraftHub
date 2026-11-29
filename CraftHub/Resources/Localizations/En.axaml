@@ -8,7 +8,6 @@
 	<x:String x:Key="TbSelectAll">Select All</x:String>
 
 	<!-- Toolbar – WorkspaceView -->
-	<x:String x:Key="ImportJson">Import JSON</x:String>
 	<x:String x:Key="ExportJson">Export JSON</x:String>
 	<x:String x:Key="ImportClass">Import Class</x:String>
 	<x:String x:Key="ExportClass">Export Class</x:String>
@@ -54,7 +53,6 @@
 	<x:String x:Key="UndoDescRenameProperty">Rename '{0}' → '{1}'</x:String>
 
 	<!-- Tooltips – WorkspaceView -->
-	<x:String x:Key="ImportJsonTip">Import data from JSON file</x:String>
 	<x:String x:Key="ExportJsonTip">Export data to JSON file</x:String>
 	<x:String x:Key="ImportClassTip">Import schema from C# class file</x:String>
 	<x:String x:Key="ExportClassTip">Export schema as C# class file</x:String>
@@ -66,10 +64,40 @@
 	<x:String x:Key="SwitchToTableBtn">Table</x:String>
 	<x:String x:Key="SwitchToJsonTip">Switch to raw JSON editor</x:String>
 	<x:String x:Key="SwitchToTableTip">Apply changes and switch to table view</x:String>
-	<x:String x:Key="PrettifyJsonTip">Format JSON (indented)</x:String>
-	<x:String x:Key="MinifyJsonTip">Minify JSON to one line</x:String>
 	<x:String x:Key="JsonFindTip">Find &amp; replace (Ctrl+F / Ctrl+H)</x:String>
 	<x:String x:Key="JsonAppliedMsg">JSON applied successfully</x:String>
+	<x:String x:Key="OpenDocument">Open file</x:String>
+	<x:String x:Key="OpenDocumentTip">Open a JSON, XML, TXT or CraftHub file</x:String>
+	<x:String x:Key="DocumentFileFilter">JSON, XML, TXT and CraftHub files</x:String>
+	<x:String x:Key="NewXmlDocument">New XML</x:String>
+	<x:String x:Key="XmlFileFilter">XML files</x:String>
+	<x:String x:Key="SwitchToXmlTip">Switch to XML source</x:String>
+	<x:String x:Key="PrettifyDocumentTip">Format with indentation</x:String>
+	<x:String x:Key="MinifyDocumentTip">Remove formatting whitespace</x:String>
+	<x:String x:Key="InvalidXmlError">Invalid XML</x:String>
+	<x:String x:Key="XmlDtdTextOnly">XML documents with a DTD can be edited in the source editor.</x:String>
+	<x:String x:Key="XmlFormatDepthError">XML with more than {0} nesting levels cannot be indented.</x:String>
+	<x:String x:Key="XmlNodeKind">Node</x:String>
+	<x:String x:Key="XmlNodeName">Name</x:String>
+	<x:String x:Key="XmlNodeValue">Value</x:String>
+	<x:String x:Key="XmlNodeElement">Element</x:String>
+	<x:String x:Key="XmlNodeAttribute">Attribute</x:String>
+	<x:String x:Key="XmlNodeText">Text</x:String>
+	<x:String x:Key="XmlNodeCDATA">CDATA</x:String>
+	<x:String x:Key="XmlNodeComment">Comment</x:String>
+	<x:String x:Key="XmlNodeProcessingInstruction">Processing instruction</x:String>
+	<x:String x:Key="XmlNodeWhitespace">Whitespace</x:String>
+	<x:String x:Key="XmlNodeSignificantWhitespace">Whitespace</x:String>
+	<x:String x:Key="XmlAddElement">Add element</x:String>
+	<x:String x:Key="XmlAddAttribute">Add attribute</x:String>
+	<x:String x:Key="XmlAddText">Add text</x:String>
+	<x:String x:Key="XmlDeleteNode">Delete node</x:String>
+	<x:String x:Key="XmlTableEditError">Could not edit XML. {0}</x:String>
+	<x:String x:Key="XmlTableEditDescription">Edit XML</x:String>
+	<x:String x:Key="XmlNamespaceEditError">Namespace declarations can be edited in the XML source.</x:String>
+	<x:String x:Key="XmlUnknownPrefixError">The namespace prefix “{0}” is not declared here.</x:String>
+	<x:String x:Key="XmlDuplicateAttributeError">The attribute “{0}” already exists.</x:String>
+	<x:String x:Key="XmlNodeValueError">The value contains an invalid sequence for this XML node ({0}).</x:String>
 	<x:String x:Key="InvalidJsonError">Invalid JSON</x:String>
 	<x:String x:Key="PasteRowsFromClipboard">Paste rows from clipboard</x:String>
 	<x:String x:Key="CutRowsAndSaveToClipboard">Cut selected rows and save to clipboard</x:String>
@@ -273,10 +301,10 @@
 	<x:String x:Key="CtxCopyPath">Copy path</x:String>
 	<x:String x:Key="PathCopiedMsg">Path copied to clipboard</x:String>
 	<x:String x:Key="FolderOpenedMsg">Folder '{0}' opened</x:String>
-	<x:String x:Key="NewFileTip">New JSON file</x:String>
+	<x:String x:Key="NewFileTip">New JSON or XML file</x:String>
 	<x:String x:Key="CtxNewFile">New file…</x:String>
 	<x:String x:Key="NewFileTitle">New file</x:String>
-	<x:String x:Key="NewFilePrompt">Enter a name for the new file.</x:String>
+	<x:String x:Key="NewFilePrompt">Enter a file name. Add .xml to create an XML file.</x:String>
 	<x:String x:Key="NewFileWatermark">File name</x:String>
 	<x:String x:Key="InvalidFileNameMsg">Invalid file name.</x:String>
 	<x:String x:Key="FileExistsMsg">File '{0}' already exists.</x:String>

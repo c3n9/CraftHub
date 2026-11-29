@@ -28,14 +28,14 @@ public partial class MainWindow : Window
     private bool _tourAutoStarted;
 
     // File types that can be opened by dropping them onto the window.
-    private static readonly string[] OpenableExtensions = { ".json", ".txt", ".cs", ".crhb" };
+    private static readonly string[] OpenableExtensions = { ".json", ".txt", ".cs", ".crhb", XmlDocumentText.Extension };
 
     public MainWindow()
     {
         InitializeComponent();
         _notificationHistoryScroll = this.FindControl<ScrollViewer>("NotificationHistoryScroll");
 
-        // Drag a .json/.txt/.cs file onto the window to open it in a tab.
+        // Drag a supported document onto the window to open it in a tab.
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnFilesDragOver);
         AddHandler(DragDrop.DragLeaveEvent, OnFilesDragLeave);

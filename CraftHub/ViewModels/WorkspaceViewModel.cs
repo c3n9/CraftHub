@@ -23,6 +23,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System.Xml;
 
 namespace CraftHub.ViewModels;
 
@@ -62,14 +63,15 @@ public partial class WorkspaceViewModel : ViewModelBase
     /// <summary>Notifies the shell that a file was written to the given path (to refresh the tree).</summary>
     public Action<string>? FileSaved { get; set; }
 
-    partial void OnRawJsonTextChanged(string value)
+    partial void OnRawEditorTextChanged(string value)
     {
-        if (IsJsonEditorMode && !_isLoading) MarkDirty();
+        if (IsXmlDocument && !_isLoading) ClearEditorError();
+        if (IsJsonEditorMode || IsXmlDocument) MarkDirty();
     }
 
     private void MarkDirty()
     {
-        if (!_isLoading) IsModified = true;
+        if (!_isLoading) IsModified = !IsXmlDocument || RawEditorText != _baselineXmlText;
     }
 
     private void OnRowValueChanged(object? sender, PropertyChangedEventArgs e)
@@ -104,10 +106,10 @@ public partial class WorkspaceViewModel : ViewModelBase
     [ObservableProperty] private bool _isActive;
     [ObservableProperty] private int _selectedRowsCount = 0;
     [ObservableProperty] private bool _isJsonEditorMode = false;
-    [ObservableProperty] private string _rawJsonText = string.Empty;
-    [ObservableProperty] private string _jsonEditorError;
-    [ObservableProperty] private bool _isJsonEditorErrorVisible;
-    [ObservableProperty] private long _jsonEditorErrorLine = -1;
+    [ObservableProperty] private string _rawEditorText = string.Empty;
+    [ObservableProperty] private string _editorError = string.Empty;
+    [ObservableProperty] private bool _isEditorErrorVisible;
+    [ObservableProperty] private long _editorErrorLine = -1;
     [ObservableProperty] private bool _hasClipboardContent;
 
     /// <summary>
@@ -116,9 +118,17 @@ public partial class WorkspaceViewModel : ViewModelBase
     /// </summary>
     [ObservableProperty] private bool _isCellEditing;
 
-    public bool IsTableEditorMode => !IsJsonEditorMode;
+    public bool IsTableEditorMode => !IsJsonEditorMode && !IsXmlDocument;
 
-    partial void OnIsJsonEditorModeChanged(bool value) => OnPropertyChanged(nameof(IsTableEditorMode));
+    internal bool IsEmpty => !IsBusy && !IsModified && FilePath == null && IsTableEditorMode &&
+        Properties.Count == 0 && Rows.Count == 0;
+
+    partial void OnIsJsonEditorModeChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsTableEditorMode));
+        OnPropertyChanged(nameof(IsTextEditorMode));
+        NotifyTableUndoChanged();
+    }
 
     partial void OnSelectedRowsCountChanged(int value)
     {
@@ -255,11 +265,12 @@ public partial class WorkspaceViewModel : ViewModelBase
     [RelayCommand] private void ToggleReplace() => ToggleReplaceRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
-    /// Set by MainWindowViewModel. Called when ImportJsonAsync needs a fresh workspace
+    /// Set by MainWindowViewModel. Called when opening a document needs a fresh workspace
     /// for an additional file. Returns the new WorkspaceViewModel, or null if the tab
     /// limit (15) has been reached.
     /// </summary>
     public Func<WorkspaceViewModel?>? RequestNewWorkspace { get; set; }
+    internal Func<string, Task>? OpenXmlDocument { get; set; }
 
     public int TotalRows => Rows.Count;
 
@@ -560,8 +571,8 @@ public partial class WorkspaceViewModel : ViewModelBase
 
     public UndoRedoService UndoRedo { get; } = new();
 
-    private bool CanUndo => UndoRedo.CanUndo;
-    private bool CanRedo => UndoRedo.CanRedo;
+    private bool CanUndo => HasTableUndo && UndoRedo.CanUndo;
+    private bool CanRedo => HasTableUndo && UndoRedo.CanRedo;
 
     /// <summary>Dynamic tooltip: "Undo: Add row" or just "Undo" when stack is empty.</summary>
     [ObservableProperty] public string _undoTooltip;
@@ -1119,34 +1130,30 @@ public partial class WorkspaceViewModel : ViewModelBase
     // -----------------------------------------------------------------------
 
     [RelayCommand]
-    private async Task ImportJsonAsync()
+    private async Task OpenDocumentAsync()
     {
-        // Bundles are offered here rather than behind a separate command: from the user's side
-        // "open a document" is one action, and ImportFromPathAsync routes by extension.
         var filters = new List<FileFilter>
         {
-            new("JSON, TXT and CraftHub files",
-                new[] { "*.json", "*.txt", "*" + CraftHubBundleIO.Extension, "*" + FormulasFileSuffix })
+            new(Localizer.Get("DocumentFileFilter"),
+                new[] { "*.json", "*.txt", "*" + XmlDocumentText.Extension, "*" + CraftHubBundleIO.Extension })
         };
-        var paths = await _fileDialogService.OpenMultipleFilesAsync(Localizer.Get("ImportJson"), filters);
-        if (paths.Count == 0) return;
+        var paths = await _fileDialogService.OpenMultipleFilesAsync(Localizer.Get("OpenDocument"), filters);
 
-        // First file goes into the current workspace (reuse it if empty, otherwise it will
-        // overwrite — consistent with the previous single-file behaviour).
-        await ImportFromPathAsync(paths[0]);
-
-        // Remaining files each get their own new workspace tab.
-        for (int i = 1; i < paths.Count; i++)
+        for (int i = 0; i < paths.Count; i++)
         {
-            var newVm = RequestNewWorkspace?.Invoke();
-            if (newVm == null)
+            var path = paths[i];
+            var isXml = XmlDocumentText.IsXmlFile(path);
+            if (isXml && OpenXmlDocument is { } openXml)
             {
-                // Tab limit reached — notify and stop.
-                NotifyError(Localizer.Get("TabLimitReachedMsg", 15));
-                break;
+                await openXml(path);
+                continue;
             }
 
-            await newVm.ImportFromPathAsync(paths[i]);
+            var useCurrentTab = i == 0 && !IsBusy && !IsXmlDocument && (!isXml || IsEmpty);
+            var target = useCurrentTab ? this : RequestNewWorkspace?.Invoke();
+            if (target == null) break;
+
+            await target.ImportFromPathAsync(path);
         }
     }
 
@@ -1157,6 +1164,11 @@ public partial class WorkspaceViewModel : ViewModelBase
     /// </summary>
     public async Task<bool> ImportFromPathAsync(string path)
     {
+        if (XmlDocumentText.IsXmlFile(path))
+            return await ImportXmlFromPathAsync(path);
+
+        if (IsXmlDocument) return false;
+
         // A bundle carries its own schema and formulas, so it takes a different route entirely.
         if (path.EndsWith(CraftHubBundleIO.Extension, StringComparison.OrdinalIgnoreCase))
             return await ImportBundleFromPathAsync(path);
@@ -1248,7 +1260,7 @@ public partial class WorkspaceViewModel : ViewModelBase
             FireColumnsChanged();
 
             if (IsJsonEditorMode)
-                RawJsonText = await Task.Run(() => _jsonService.SerializeToJson(Rows, Properties));
+                RawEditorText = await Task.Run(() => _jsonService.SerializeToJson(Rows, Properties));
 
             // Bind this tab to the source file so Ctrl+S writes back to it.
             FilePath = path;
@@ -1471,81 +1483,92 @@ public partial class WorkspaceViewModel : ViewModelBase
 
     /// <summary>Ctrl+S: write to the bound file, or fall back to Save As for an unbound tab.</summary>
     [RelayCommand]
-    private async Task SaveAsync()
-    {
-        if (FilePath == null || !File.Exists(FilePath))
-        {
-            await SaveAsAsync();
-            return;
-        }
+    private Task SaveAsync() => SaveDocumentAsync(saveAs: false);
 
-        var (success, content) = await TryBuildSaveContentAsync();
-        if (!success) return;
-
-        // Warn if the file was changed on disk since we last loaded or saved it.
-        var current = SafeGetWriteTime(FilePath);
-        if (_fileWriteTimeUtc.HasValue && current.HasValue &&
-            current.Value > _fileWriteTimeUtc.Value.AddSeconds(1))
-        {
-            var overwrite = await _dialogService.ShowConfirmAsync(
-                Localizer.Get("ExternalChangeTitle"),
-                Localizer.Get("ExternalChangeMsg", Path.GetFileName(FilePath)));
-            if (!overwrite) return;
-        }
-
-        if (!await ConfirmSaveDiffAsync(content)) return;
-
-        await WriteToFileAsync(FilePath, content);
-    }
-
-    /// <summary>Ctrl+Shift+S: pick a path (defaulting to the explorer folder) and bind the tab to it.</summary>
     [RelayCommand]
-    private async Task SaveAsAsync()
+    private Task SaveAsAsync() => SaveDocumentAsync(saveAs: true);
+
+    private async Task SaveDocumentAsync(bool saveAs)
     {
-        var (success, content) = await TryBuildSaveContentAsync();
-        if (!success) return;
+        if (IsBusy) return;
+        if (IsXmlDocument) IsBusy = true;
 
-        if (!await ConfirmSaveDiffAsync(content)) return;
+        try
+        {
+            var path = FilePath;
+            saveAs |= path == null || !File.Exists(path);
+            var (success, content, xmlEncoding) = await TryBuildSaveContentAsync();
+            if (!success) return;
 
-        var filters = new List<FileFilter> { new("JSON and TXT files", new[] { "*.json", "*.txt" }) };
-        var suggestedName = FilePath != null
-            ? Path.GetFileName(FilePath)
-            : (string.IsNullOrWhiteSpace(Header) ? "data" : Header) + ".json";
-        var directory = GetProjectRoot?.Invoke();
+            if (!saveAs && SafeGetWriteTime(path!) is { } current && _fileWriteTimeUtc is { } previous &&
+                (IsXmlDocument ? current != previous : current > previous.AddSeconds(1)))
+            {
+                var overwrite = await _dialogService.ShowConfirmAsync(
+                    Localizer.Get("ExternalChangeTitle"),
+                    Localizer.Get("ExternalChangeMsg", Path.GetFileName(path!)));
+                if (!overwrite) return;
+            }
 
-        var path = await _fileDialogService.SaveFileAsync(Localizer.Get("SaveAsTitle"), filters, suggestedName, directory);
-        if (path == null) return;
+            if (!await ConfirmSaveDiffAsync(content)) return;
 
-        await WriteToFileAsync(path, content);
+            if (saveAs)
+            {
+                var filter = IsXmlDocument
+                    ? new FileFilter(Localizer.Get("XmlFileFilter"), new[] { "*" + XmlDocumentText.Extension })
+                    : new FileFilter("JSON and TXT files", new[] { "*.json", "*.txt" });
+                var suggestedName = path != null
+                    ? Path.GetFileName(path)
+                    : (string.IsNullOrWhiteSpace(Header) ? "data" : Header) + (IsXmlDocument ? XmlDocumentText.Extension : ".json");
+                path = await _fileDialogService.SaveFileAsync(Localizer.Get("SaveAsTitle"),
+                    new[] { filter }, suggestedName, GetProjectRoot?.Invoke());
+                if (path == null) return;
+            }
+
+            await WriteToFileAsync(path!, content, xmlEncoding);
+        }
+        finally
+        {
+            if (IsXmlDocument) IsBusy = false;
+        }
     }
 
-    private async Task WriteToFileAsync(string path, string content)
+    private async Task WriteToFileAsync(string path, string content, Encoding? xmlEncoding)
     {
         try
         {
-            var canonical = await Task.Run(() => JsonDiffHelper.CanonicalizeForDiff(content));
-
-            if (_formulaSession.HasAnyFormulas)
+            if (xmlEncoding != null)
             {
-                var sidecarJson = _formulaSession.PrepareForSave(Path.GetFileName(path), canonical)!;
-                var sidecarPath = SidecarFileIO.PathFor(path);
-                var result = await SaveTransaction.ExecuteAsync(path, content, sidecarPath, sidecarJson);
-                if (!result.Success)
-                {
-                    NotifyError(result.FailureMessage ?? Localizer.Get("SaveFailedMsg", ""));
-                    if (!result.MainFileWritten) return;
-                }
+                await XmlDocumentText.WriteAsync(path, content, xmlEncoding);
+                _baselineXmlText = content;
+                _xmlEncoding = xmlEncoding;
             }
             else
             {
-                await File.WriteAllTextAsync(path, content, Encoding.UTF8);
+                var canonical = await Task.Run(() => JsonDiffHelper.CanonicalizeForDiff(content));
+
+                if (_formulaSession.HasAnyFormulas)
+                {
+                    var sidecarJson = _formulaSession.PrepareForSave(Path.GetFileName(path), canonical)!;
+                    var sidecarPath = SidecarFileIO.PathFor(path);
+                    var result = await SaveTransaction.ExecuteAsync(path, content, sidecarPath, sidecarJson);
+                    if (!result.Success)
+                    {
+                        NotifyError(result.FailureMessage ?? Localizer.Get("SaveFailedMsg", ""));
+                        if (!result.MainFileWritten) return;
+                    }
+                }
+                else
+                {
+                    await File.WriteAllTextAsync(path, content, Encoding.UTF8);
+                }
+
+                _baselineJsonText = canonical;
             }
 
             FilePath = path;
             Header = Path.GetFileNameWithoutExtension(path);
             _fileWriteTimeUtc = SafeGetWriteTime(path);
-            IsModified = false;
-            _baselineJsonText = canonical;
+            IsModified = IsXmlDocument && RawEditorText != content;
             NotifySuccess(Localizer.Get("SavedMsg", Path.GetFileName(path)));
             FileSaved?.Invoke(path);
         }
@@ -1555,31 +1578,51 @@ public partial class WorkspaceViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Builds the JSON text to persist, validating raw text when in JSON-editor mode.</summary>
-    private async Task<(bool Success, string Content)> TryBuildSaveContentAsync()
+    private async Task<(bool Success, string Content, Encoding? XmlEncoding)> TryBuildSaveContentAsync()
     {
+        if (IsXmlDocument)
+        {
+            var text = RawEditorText;
+            try
+            {
+                var encoding = await Task.Run(() => XmlDocumentText.Validate(text, _xmlEncoding));
+                ClearEditorError();
+                return (true, text, encoding);
+            }
+            catch (XmlException ex)
+            {
+                ShowXmlError(ex);
+                NotifyError(EditorError);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+            {
+                NotifyError(Localizer.Get("SaveFailedMsg", ex.Message));
+            }
+            return (false, string.Empty, null);
+        }
+
         if (IsJsonEditorMode)
         {
             try
             {
-                await Task.Run(() => JsonDocument.Parse(RawJsonText).Dispose());
+                await Task.Run(() => JsonDocument.Parse(RawEditorText).Dispose());
             }
             catch (JsonException ex)
             {
                 NotifyError($"{Localizer.Get("InvalidJsonError")}: {ex.Message}");
-                return (false, string.Empty);
+                return (false, string.Empty, null);
             }
-            return (true, RawJsonText);
+            return (true, RawEditorText, null);
         }
 
         if (Properties.Count == 0)
         {
             NotifyWarning(Localizer.Get("NothingToSaveMsg"));
-            return (false, string.Empty);
+            return (false, string.Empty, null);
         }
 
         var content = await Task.Run(() => _jsonService.SerializeToJson(Rows, Properties));
-        return (true, content);
+        return (true, content, null);
     }
 
     /// <summary>Canonical JSON for the data currently in memory (table or JSON mode), used as the
@@ -1587,7 +1630,7 @@ public partial class WorkspaceViewModel : ViewModelBase
     internal async Task<string> GetCurrentCanonicalJsonAsync()
     {
         if (IsJsonEditorMode)
-            return await Task.Run(() => JsonDiffHelper.CanonicalizeForDiff(RawJsonText));
+            return await Task.Run(() => JsonDiffHelper.CanonicalizeForDiff(RawEditorText));
 
         return await Task.Run(() => _jsonService.SerializeToJson(Rows, Properties));
     }
@@ -1609,21 +1652,21 @@ public partial class WorkspaceViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            current = await GetCurrentCanonicalJsonAsync();
+            current = IsXmlDocument ? RawEditorText : await GetCurrentCanonicalJsonAsync();
         }
         finally
         {
             IsBusy = false;
         }
 
-        var baseline = _baselineJsonText ?? string.Empty;
+        var baseline = IsXmlDocument ? _baselineXmlText : _baselineJsonText ?? string.Empty;
 
-        await _dialogService.ShowJsonChangesWindowAsync(
+        await _dialogService.ShowDocumentChangesWindowAsync(
             Localizer.Get("ShowChangesTitle", Header),
             Localizer.Get("DiffLabelSaved"),
             Localizer.Get("DiffLabelCurrent"),
             baseline,
-            current);
+            current, IsXmlDocument);
     }
 
     partial void OnIsModifiedChanged(bool value) => ShowChangesCommand.NotifyCanExecuteChanged();
@@ -1634,16 +1677,16 @@ public partial class WorkspaceViewModel : ViewModelBase
     {
         if (!global::CraftHub.Properties.Settings.Default.ShowDiffOnSave) return true;
 
-        var current = await Task.Run(() => JsonDiffHelper.CanonicalizeForDiff(content));
-        var baseline = _baselineJsonText ?? string.Empty;
+        var current = IsXmlDocument ? content : await Task.Run(() => JsonDiffHelper.CanonicalizeForDiff(content));
+        var baseline = IsXmlDocument ? _baselineXmlText : _baselineJsonText ?? string.Empty;
         if (baseline == current) return true; // nothing actually changed, nothing to confirm
 
-        var result = await _dialogService.ShowJsonDiffAsync(
+        var result = await _dialogService.ShowDocumentDiffAsync(
             Localizer.Get("SaveDiffTitle"),
             Localizer.Get("DiffLabelSaved"),
             Localizer.Get("DiffLabelCurrent"),
             baseline,
-            current);
+            current, IsXmlDocument);
         if (result.DontShowAgain)
         {
             global::CraftHub.Properties.Settings.Default.ShowDiffOnSave = false;
@@ -1777,7 +1820,7 @@ public partial class WorkspaceViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            RawJsonText = Rows.Count > 0 && Properties.Count > 0
+            RawEditorText = Rows.Count > 0 && Properties.Count > 0
                 ? await Task.Run(() => _jsonService.SerializeToJson(Rows, Properties))
                 : Properties.Count > 0
                     ? "[]"
@@ -1788,28 +1831,26 @@ public partial class WorkspaceViewModel : ViewModelBase
             IsBusy = false;
         }
 
-        JsonEditorError = string.Empty;
-        IsJsonEditorErrorVisible = false;
+        EditorError = string.Empty;
+        IsEditorErrorVisible = false;
         IsJsonEditorMode = true;
     }
 
-    /// <summary>Reformats the raw JSON with indentation (readable form).</summary>
     [RelayCommand]
-    private Task PrettifyJsonAsync() => ReformatJsonAsync(indented: true);
+    private Task PrettifyDocumentAsync() => IsXmlDocument ? ReformatXmlAsync(true) : ReformatJsonAsync(true);
 
-    /// <summary>Collapses the raw JSON to a single line (compact form).</summary>
     [RelayCommand]
-    private Task MinifyJsonAsync() => ReformatJsonAsync(indented: false);
+    private Task MinifyDocumentAsync() => IsXmlDocument ? ReformatXmlAsync(false) : ReformatJsonAsync(false);
 
     private async Task ReformatJsonAsync(bool indented)
     {
-        if (string.IsNullOrWhiteSpace(RawJsonText)) return;
+        if (string.IsNullOrWhiteSpace(RawEditorText)) return;
         IsBusy = true;
         try
         {
             var formatted = await Task.Run(() =>
             {
-                using var doc = JsonDocument.Parse(RawJsonText);
+                using var doc = JsonDocument.Parse(RawEditorText);
                 var options = new JsonSerializerOptions
                 {
                     WriteIndented = indented,
@@ -1837,16 +1878,16 @@ public partial class WorkspaceViewModel : ViewModelBase
 
                 return JsonSerializer.Serialize(doc.RootElement, options);
             });
-            RawJsonText = formatted;
-            JsonEditorError = string.Empty;
-            IsJsonEditorErrorVisible = false;
-            JsonEditorErrorLine = -1;
+            RawEditorText = formatted;
+            EditorError = string.Empty;
+            IsEditorErrorVisible = false;
+            EditorErrorLine = -1;
         }
         catch (JsonException ex)
         {
-            IsJsonEditorErrorVisible = true;
-            JsonEditorErrorLine = ex.LineNumber ?? -1;
-            JsonEditorError = $"{Localizer.Get("InvalidJsonError")}: {ex.Message}";
+            IsEditorErrorVisible = true;
+            EditorErrorLine = ex.LineNumber ?? -1;
+            EditorError = $"{Localizer.Get("InvalidJsonError")}: {ex.Message}";
         }
         finally
         {
@@ -1857,7 +1898,8 @@ public partial class WorkspaceViewModel : ViewModelBase
     [RelayCommand]
     private async Task SwitchToTableEditorAsync()
     {
-        if (string.IsNullOrWhiteSpace(RawJsonText))
+        if (!IsJsonEditorMode) return;
+        if (string.IsNullOrWhiteSpace(RawEditorText))
         {
             IsJsonEditorMode = false;
             return;
@@ -1866,7 +1908,7 @@ public partial class WorkspaceViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            var rawJson = RawJsonText;
+            var rawJson = RawEditorText;
 
             // Always detect fields from JSON and add any that are not yet in the schema.
             // This covers both the "empty schema" case and the "user added new fields in JSON mode" case.
@@ -1896,9 +1938,9 @@ public partial class WorkspaceViewModel : ViewModelBase
             Rows.AddRange(rows);
 
             UndoRedo.Clear();
-            JsonEditorError = string.Empty;
-            IsJsonEditorErrorVisible = false;
-            JsonEditorErrorLine = -1;
+            EditorError = string.Empty;
+            IsEditorErrorVisible = false;
+            EditorErrorLine = -1;
             IsJsonEditorMode = false;
             MarkDirty();
             FireColumnsChanged();
@@ -1906,9 +1948,9 @@ public partial class WorkspaceViewModel : ViewModelBase
         }
         catch (JsonException ex)
         {
-            IsJsonEditorErrorVisible = true;
-            JsonEditorErrorLine = ex.LineNumber ?? -1;
-            JsonEditorError = $"{Localizer.Get("InvalidJsonError")}: {ex.Message}";
+            IsEditorErrorVisible = true;
+            EditorErrorLine = ex.LineNumber ?? -1;
+            EditorError = $"{Localizer.Get("InvalidJsonError")}: {ex.Message}";
         }
         finally
         {
@@ -1954,6 +1996,7 @@ public partial class WorkspaceViewModel : ViewModelBase
     [RelayCommand]
     private async Task Close()
     {
+        if (IsXmlDocument && IsBusy) return;
         var result = await _dialogService.ShowConfirmAsync(Localizer.Get("CloseWorkspaceTitle"),
             IsModified ? Localizer.Get("CloseWorkspaceUnsavedMsg") : Localizer.Get("CloseWorkspaceMsg"));
         if (result)
@@ -1965,6 +2008,7 @@ public partial class WorkspaceViewModel : ViewModelBase
     [RelayCommand]
     private async Task RenameAsync()
     {
+        if (IsXmlDocument && IsBusy) return;
         var newName = await _dialogService.ShowInputDialogAsync(
             Localizer.Get("RenameWorkspaceTitle"), Localizer.Get("RenameWorkspacePrompt"), Header,
             Localizer.Get("WorkspaceNameLabel"));
@@ -2021,7 +2065,7 @@ public partial class WorkspaceViewModel : ViewModelBase
         try
         {
             File.Move(FilePath!, newPath);
-            SidecarFileIO.TagAlong(FilePath!, newPath, move: true);
+            if (!IsXmlDocument) SidecarFileIO.TagAlong(FilePath!, newPath, move: true);
         }
         catch (Exception ex)
         {

@@ -18,6 +18,7 @@ public static class JsonHighlightingHelper
 {
     private static IHighlightingDefinition? _light;
     private static IHighlightingDefinition? _dark;
+    private static IHighlightingDefinition? _xmlDark;
 
     /// <summary>
     /// True when the app is currently rendering the dark theme. Reads ThemeService's own
@@ -27,6 +28,10 @@ public static class JsonHighlightingHelper
     public static bool IsDarkTheme => Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
 
     public static IHighlightingDefinition? ForCurrentTheme() => Get(IsDarkTheme);
+
+    public static IHighlightingDefinition? XmlForCurrentTheme() => IsDarkTheme
+        ? _xmlDark ??= Load("XmlHighlighting.Dark.xshd", "XML")
+        : HighlightingManager.Instance.GetDefinition("XML");
 
     /// <summary>
     /// Gives an editor the shared selection colours. AvaloniaEdit's default selection is a
@@ -52,7 +57,7 @@ public static class JsonHighlightingHelper
         return _light;
     }
 
-    private static IHighlightingDefinition? Load(string fileName)
+    private static IHighlightingDefinition? Load(string fileName, string fallback = "Json")
     {
         try
         {
@@ -62,8 +67,7 @@ public static class JsonHighlightingHelper
         }
         catch
         {
-            // Fall back to AvaloniaEdit's built-in JSON definition if the bundled one fails to load.
-            return HighlightingManager.Instance.GetDefinition("Json");
+            return HighlightingManager.Instance.GetDefinition(fallback);
         }
     }
 }

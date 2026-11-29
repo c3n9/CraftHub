@@ -45,6 +45,7 @@
 		<AvaloniaResource Include="Fonts\**" />
 		<AvaloniaResource Include="Resources\JsonHighlighting.Light.xshd" />
 		<AvaloniaResource Include="Resources\JsonHighlighting.Dark.xshd" />
+		<AvaloniaResource Include="Resources\XmlHighlighting.Dark.xshd" />
 	</ItemGroup>
 
 	<ItemGroup>

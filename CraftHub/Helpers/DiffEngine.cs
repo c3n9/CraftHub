@@ -17,12 +17,12 @@ public static class DiffEngine
     /// Row-aligned two-column diff. Modified lines carry word-level <c>SubPieces</c>, which is what
     /// drives the within-line highlighting — no hand-rolled word diff needed.
     /// </summary>
-    public static SideBySideDiffModel ComputeSideBySide(string oldText, string newText)
-        => SideBySideDiffBuilder.Diff(oldText ?? string.Empty, newText ?? string.Empty);
+    public static SideBySideDiffModel ComputeSideBySide(string oldText, string newText, bool ignoreWhitespace = true)
+        => SideBySideDiffBuilder.Diff(oldText ?? string.Empty, newText ?? string.Empty, ignoreWhitespace);
 
     /// <summary>Single-stream diff (old and new interleaved), for the unified view.</summary>
-    public static DiffPaneModel ComputeUnified(string oldText, string newText)
-        => InlineDiffBuilder.Diff(oldText ?? string.Empty, newText ?? string.Empty);
+    public static DiffPaneModel ComputeUnified(string oldText, string newText, bool ignoreWhitespace = true)
+        => InlineDiffBuilder.Diff(oldText ?? string.Empty, newText ?? string.Empty, ignoreWhitespace);
 
     /// <summary>
     /// Counts for the "+N added, −M removed, ~K changed" header. A modified line appears on both
@@ -44,9 +44,10 @@ public static class DiffEngine
     /// unchanged context on each side, merging groups that overlap once padded.
     /// </summary>
     public static string BuildUnifiedPatch(
-        string oldText, string newText, string oldLabel = "a", string newLabel = "b", int contextLines = 3)
+        string oldText, string newText, string oldLabel = "a", string newLabel = "b", int contextLines = 3,
+        bool ignoreWhitespace = true)
     {
-        var model = ComputeUnified(oldText, newText);
+        var model = ComputeUnified(oldText, newText, ignoreWhitespace);
         var lines = model.Lines;
 
         var changedIdx = new List<int>();

@@ -43,12 +43,18 @@
                     <Border x:Name="LeadSep" Width="1" Background="{DynamicResource BorderLight}" Margin="6,4" />
 
                     <!-- Import / export buttons — individually collapse into the … menu when the toolbar is narrow -->
-                    <Button x:Name="BtnImportJson" Classes="toolbar-btn" Command="{Binding ImportJsonCommand}"
+                    <Button x:Name="BtnOpenDocument" Classes="toolbar-btn" Command="{Binding OpenDocumentCommand}"
                             cl:Coachmark.Id="importJson"
-                            ToolTip.Tip="{DynamicResource ImportJsonTip}">
+                            ToolTip.Tip="{DynamicResource OpenDocumentTip}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <materialIcons:MaterialIcon Kind="FileImportOutline" Width="16" Height="16" />
-                            <TextBlock Text="{DynamicResource ImportJson}" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource OpenDocument}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnNewXml" Classes="toolbar-btn" Command="{Binding NewXmlCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <materialIcons:MaterialIcon Kind="CodeTags" Width="16" Height="16" />
+                            <TextBlock Text="{DynamicResource NewXmlDocument}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <!-- No Command: the click opens the menu. Every entry exports the WHOLE
@@ -125,10 +131,16 @@
                             <materialIcons:MaterialIcon Kind="DotsVertical" Width="18" Height="18" />
                         <Button.Flyout>
                             <MenuFlyout>
-                                <MenuItem x:Name="MiImportJson" Header="{DynamicResource ImportJson}"
-                                          IsVisible="False" Command="{Binding ImportJsonCommand}">
+                                <MenuItem x:Name="MiOpenDocument" Header="{DynamicResource OpenDocument}"
+                                          IsVisible="False" Command="{Binding OpenDocumentCommand}">
                                     <MenuItem.Icon>
                                         <materialIcons:MaterialIcon Kind="FileImportOutline" Width="16" Height="16" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem x:Name="MiNewXml" Header="{DynamicResource NewXmlDocument}"
+                                          IsVisible="False" Command="{Binding NewXmlCommand}">
+                                    <MenuItem.Icon>
+                                        <materialIcons:MaterialIcon Kind="CodeTags" Width="16" Height="16" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem x:Name="MiExportJson" Header="{DynamicResource ExportJson}"
@@ -161,24 +173,24 @@
                     </Button>
 
                     <Border Width="1" Background="{DynamicResource BorderLight}" Margin="6,4"
-                            IsVisible="{Binding IsTableEditorMode}" />
+                            IsVisible="{Binding HasTableUndo}" />
 
                     <Button Classes="toolbar-btn"
                             Command="{Binding UndoCommand}"
                             ToolTip.Tip="{Binding UndoTooltip}"
-                            IsVisible="{Binding IsTableEditorMode}">
+                            IsVisible="{Binding HasTableUndo}">
                         <materialIcons:MaterialIcon Kind="Undo" Width="16" Height="16" />
                     </Button>
                     <Button Classes="toolbar-btn"
                             Command="{Binding RedoCommand}"
                             ToolTip.Tip="{Binding RedoTooltip}"
-                            IsVisible="{Binding IsTableEditorMode}">
+                            IsVisible="{Binding HasTableUndo}">
                         <materialIcons:MaterialIcon Kind="Redo" Width="16" Height="16" />
                     </Button>
                     <Button Classes="toolbar-btn"
                             cl:Coachmark.Id="wsHistory"
                             ToolTip.Tip="{DynamicResource HistoryTip}"
-                            IsVisible="{Binding IsTableEditorMode}">
+                            IsVisible="{Binding HasTableUndo}">
                         <materialIcons:MaterialIcon Kind="TimelineClockOutline" Width="16" Height="16" />
                         <Button.Flyout>
                             <Flyout Placement="BottomEdgeAlignedLeft">
@@ -293,24 +305,42 @@
                         </StackPanel>
                     </Button>
 
-                    <Border Width="1" Background="{DynamicResource BorderLight}" Margin="6,4"
-                            IsVisible="{Binding IsJsonEditorMode}" />
+                    <Button Classes="toolbar-btn" Command="{Binding SwitchToXmlTableCommand}"
+                            IsVisible="{Binding IsXmlEditorMode}"
+                            ToolTip.Tip="{DynamicResource SwitchToTableTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <materialIcons:MaterialIcon Kind="TableLarge" Width="16" Height="16" />
+                            <TextBlock Text="{DynamicResource SwitchToTableBtn}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
 
-                    <Button Classes="toolbar-btn" Command="{Binding PrettifyJsonCommand}"
+                    <Button Classes="toolbar-btn" Command="{Binding SwitchToXmlSourceCommand}"
+                            IsVisible="{Binding IsXmlTableMode}"
+                            ToolTip.Tip="{DynamicResource SwitchToXmlTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <materialIcons:MaterialIcon Kind="CodeTags" Width="16" Height="16" />
+                            <TextBlock Text="XML" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Border Width="1" Background="{DynamicResource BorderLight}" Margin="6,4"
+                            IsVisible="{Binding IsTextEditorMode}" />
+
+                    <Button Classes="toolbar-btn" Command="{Binding PrettifyDocumentCommand}"
                             cl:Coachmark.Id="wsJsonPrettify"
-                            IsVisible="{Binding IsJsonEditorMode}"
-                            ToolTip.Tip="{DynamicResource PrettifyJsonTip}">
+                            IsVisible="{Binding IsTextEditorMode}"
+                            ToolTip.Tip="{DynamicResource PrettifyDocumentTip}">
                         <materialIcons:MaterialIcon Kind="FormatIndentIncrease" Width="16" Height="16" />
                     </Button>
-                    <Button Classes="toolbar-btn" Command="{Binding MinifyJsonCommand}"
+                    <Button Classes="toolbar-btn" Command="{Binding MinifyDocumentCommand}"
                             cl:Coachmark.Id="wsJsonMinify"
-                            IsVisible="{Binding IsJsonEditorMode}"
-                            ToolTip.Tip="{DynamicResource MinifyJsonTip}">
+                            IsVisible="{Binding IsTextEditorMode}"
+                            ToolTip.Tip="{DynamicResource MinifyDocumentTip}">
                         <materialIcons:MaterialIcon Kind="FormatIndentDecrease" Width="16" Height="16" />
                     </Button>
-                    <Button x:Name="JsonFindButton" Classes="toolbar-btn"
+                    <Button x:Name="EditorFindButton" Classes="toolbar-btn"
                             cl:Coachmark.Id="wsJsonFind"
-                            IsVisible="{Binding IsJsonEditorMode}"
+                            IsVisible="{Binding IsTextEditorMode}"
                             ToolTip.Tip="{DynamicResource JsonFindTip}">
                         <materialIcons:MaterialIcon Kind="Magnify" Width="16" Height="16" />
                     </Button>
@@ -612,16 +642,62 @@
             </Border>
         </Grid>
 
-        <!-- JSON Editor (JSON Mode) -->
-        <Grid Grid.Row="2" Margin="10" IsVisible="{Binding IsJsonEditorMode}"
+        <Grid Grid.Row="2" Margin="10" IsVisible="{Binding IsXmlTableMode}" RowDefinitions="Auto,*">
+            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,0,6">
+                <Button Classes="toolbar-btn" Command="{Binding AddXmlNodeCommand}" CommandParameter="Element"
+                        Content="{DynamicResource XmlAddElement}" />
+                <Button Classes="toolbar-btn" Command="{Binding AddXmlNodeCommand}" CommandParameter="Attribute"
+                        Content="{DynamicResource XmlAddAttribute}" />
+                <Button Classes="toolbar-btn" Command="{Binding AddXmlNodeCommand}" CommandParameter="Text"
+                        Content="{DynamicResource XmlAddText}" />
+                <Button Classes="toolbar-btn" Command="{Binding DeleteXmlNodeCommand}"
+                        Content="{DynamicResource XmlDeleteNode}" />
+            </StackPanel>
+            <DataGrid x:Name="XmlGrid" Grid.Row="1" ItemsSource="{Binding XmlRows}"
+                      SelectedItem="{Binding SelectedXmlRow, Mode=TwoWay}"
+                      AutoGenerateColumns="False" CanUserSortColumns="False"
+                      CanUserReorderColumns="False" GridLinesVisibility="Horizontal"
+                      BeginningEdit="OnXmlBeginningEdit" CellEditEnding="OnXmlCellEditEnding" CellEditEnded="OnXmlCellEditEnded">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{DynamicResource XmlNodeKind}" Binding="{Binding Kind}"
+                                        FontFamily="Cascadia Code,Consolas,monospace" Width="220" IsReadOnly="True" />
+                    <DataGridTemplateColumn Tag="Name" Header="{DynamicResource XmlNodeName}" Width="220">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="vm:XmlTableRow">
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Margin="8,0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                        <DataGridTemplateColumn.CellEditingTemplate>
+                            <DataTemplate x:DataType="vm:XmlTableRow">
+                                <TextBox Text="{Binding Name, Mode=OneWay}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellEditingTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{DynamicResource XmlNodeValue}" Width="*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="vm:XmlTableRow">
+                                <TextBlock Text="{Binding Value}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                        <DataGridTemplateColumn.CellEditingTemplate>
+                            <DataTemplate x:DataType="vm:XmlTableRow">
+                                <TextBox Text="{Binding Value, Mode=OneWay}" AcceptsReturn="True" MaxHeight="140" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellEditingTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="10" IsVisible="{Binding IsTextEditorMode}"
               RowDefinitions="Auto,*">
 
             <!-- Error banner -->
             <Button Grid.Row="0"
-                    x:Name="JsonErrorButton"
+                    x:Name="EditorErrorButton"
                     Classes="transparentBtn"
                     ToolTip.Tip="{DynamicResource ErrorBtnTip}"
-                    IsVisible="{Binding IsJsonEditorErrorVisible}">
+                    IsVisible="{Binding IsEditorErrorVisible}">
                 <Border Classes="json-error-banner">
                     <Grid ColumnDefinitions="Auto,*">
                         <materialIcons:MaterialIcon Grid.Column="0"
@@ -634,13 +710,13 @@
                         <TextBlock Grid.Column="1"
                                    VerticalAlignment="Center"
                                    Margin="0,2,0,0"
-                                   Text="{Binding JsonEditorError}"
+                                   Text="{Binding EditorError}"
                                    TextWrapping="Wrap" />
                     </Grid>
                 </Border>
             </Button>
 
-            <!-- JSON editor: AvaloniaEdit with JSON syntax highlighting and built-in line numbers -->
+            <!-- Source editor with syntax highlighting and line numbers -->
             <Border Grid.Row="1"
                     cl:Coachmark.Id="wsJsonEditorArea"
                     CornerRadius="10"
@@ -649,7 +725,7 @@
                 <Border CornerRadius="9"
                         Background="{DynamicResource ElevatedBackground}"
                         ClipToBounds="True">
-                    <ae:TextEditor x:Name="JsonEditor"
+                    <ae:TextEditor x:Name="SourceEditor"
                                    ShowLineNumbers="True"
                                    WordWrap="False"
                                    FontFamily="Cascadia Code,Cascadia Mono,Consolas,Courier New,monospace"

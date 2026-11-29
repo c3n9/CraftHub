@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CraftHub.Helpers;
 using Material.Icons;
 using System;
 using System.Collections.Generic;
@@ -14,7 +15,7 @@ namespace CraftHub.ViewModels;
 /// Single node in the file explorer tree (a file or a directory).
 /// Directory children are loaded lazily the first time the node is expanded,
 /// mirroring the VS Code explorer behaviour and keeping large trees responsive.
-/// The tree only ever shows folders and *.json files.
+/// The tree shows folders and supported documents.
 /// </summary>
 public partial class FileSystemItemViewModel : ObservableObject
 {
@@ -38,7 +39,7 @@ public partial class FileSystemItemViewModel : ObservableObject
 
     public MaterialIconKind IconKind => IsDirectory
         ? (IsExpanded ? MaterialIconKind.FolderOpenOutline : MaterialIconKind.FolderOutline)
-        : MaterialIconKind.CodeJson;
+        : XmlDocumentText.IsXmlFile(FullPath) ? MaterialIconKind.CodeTags : MaterialIconKind.CodeJson;
 
     public FileSystemItemViewModel(string fullPath, bool isDirectory, FileExplorerViewModel owner,
         bool isPlaceholder = false, bool addPlaceholder = true)
@@ -122,7 +123,7 @@ public partial class FileSystemItemViewModel : ObservableObject
             foreach (var dir in EnumerateVisibleDirectories(FullPath))
                 Children.Add(new FileSystemItemViewModel(dir, true, _owner));
 
-            foreach (var file in EnumerateJsonFiles(FullPath))
+            foreach (var file in EnumerateVisibleDocuments(FullPath))
                 Children.Add(new FileSystemItemViewModel(file, false, _owner));
         }
         catch (UnauthorizedAccessException) { }
@@ -144,23 +145,21 @@ public partial class FileSystemItemViewModel : ObservableObject
         return false;
     }
 
-    //  Enumeration helpers (folders + *.json only)
-
     internal static IEnumerable<string> EnumerateVisibleDirectories(string path)
         => Directory.EnumerateDirectories(path)
             .Where(d => !IsHidden(d))
             .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Everything the explorer will open: plain JSON plus CraftHub bundles, which are a
-    /// document too and would otherwise be invisible in the very tree you'd look for them in.</summary>
-    internal static IEnumerable<string> EnumerateJsonFiles(string path)
+    internal static IEnumerable<string> EnumerateVisibleDocuments(string path)
         => EnumerateDocumentFiles(path)
             .Where(f => !IsHidden(f))
             .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase);
 
     private static IEnumerable<string> EnumerateDocumentFiles(string path)
-        => Directory.EnumerateFiles(path, "*.json")
-            .Concat(Directory.EnumerateFiles(path, "*.crhb"));
+        => Directory.EnumerateFiles(path).Where(file =>
+            Path.GetExtension(file).Equals(".json", StringComparison.OrdinalIgnoreCase) ||
+            Path.GetExtension(file).Equals(".crhb", StringComparison.OrdinalIgnoreCase) ||
+            XmlDocumentText.IsXmlFile(file));
 
     /// <summary>Fast, name-based hidden check (no per-file attribute syscalls).</summary>
     internal static bool IsHidden(string path)

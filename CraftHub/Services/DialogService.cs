@@ -69,14 +69,14 @@ public class DialogService : IDialogService
         await dialog.ShowDialog(window);
     }
 
-    public async Task<JsonDiffResult> ShowJsonDiffAsync(
-        string title, string oldLabel, string newLabel, string oldText, string newText)
+    public async Task<JsonDiffResult> ShowDocumentDiffAsync(
+        string title, string oldLabel, string newLabel, string oldText, string newText, bool isXml = false)
     {
         var owner = GetActiveWindow();
         if (owner == null) return new JsonDiffResult(true, false);
 
         var vm = new JsonChangesWindowViewModel(
-            title, oldLabel, newLabel, this, _fileDialogService, isConfirmMode: true);
+            title, oldLabel, newLabel, this, _fileDialogService, isConfirmMode: true, isXml: isXml);
         var dialog = new JsonChangesWindow { DataContext = vm };
 
         await vm.LoadAsync(oldText, newText);
@@ -134,13 +134,13 @@ public class DialogService : IDialogService
         await new SettingsWindow { DataContext = vm }.ShowDialog(owner);
     }
 
-    public async Task ShowJsonChangesWindowAsync(
-        string title, string oldLabel, string newLabel, string oldText, string newText)
+    public async Task ShowDocumentChangesWindowAsync(
+        string title, string oldLabel, string newLabel, string oldText, string newText, bool isXml = false)
     {
         var owner = GetActiveWindow();
         if (owner == null) return;
 
-        var vm = new JsonChangesWindowViewModel(title, oldLabel, newLabel, this, _fileDialogService);
+        var vm = new JsonChangesWindowViewModel(title, oldLabel, newLabel, this, _fileDialogService, isXml: isXml);
         var window = new JsonChangesWindow { DataContext = vm };
 
         // Compute the diff before showing so the window never flashes empty, then Show (not

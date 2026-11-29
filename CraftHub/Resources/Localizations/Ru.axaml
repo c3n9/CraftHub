@@ -8,7 +8,6 @@
     <x:String x:Key="TbSelectAll">Выделить всё</x:String>
 
     <!-- Toolbar – WorkspaceView -->
-    <x:String x:Key="ImportJson">Импорт JSON</x:String>
     <x:String x:Key="ExportJson">Экспорт JSON</x:String>
     <x:String x:Key="ImportClass">Импорт класса</x:String>
     <x:String x:Key="ExportClass">Экспорт класса</x:String>
@@ -54,7 +53,6 @@
     <x:String x:Key="UndoDescRenameProperty">Переименование '{0}' → '{1}'</x:String>
 
     <!-- Tooltips – WorkspaceView -->
-    <x:String x:Key="ImportJsonTip">Импортировать данные из JSON файла</x:String>
     <x:String x:Key="ExportJsonTip">Экспортировать данные в JSON файл</x:String>
     <x:String x:Key="ImportClassTip">Импортировать схему из C# класса</x:String>
     <x:String x:Key="ExportClassTip">Экспортировать схему в C# класс</x:String>
@@ -66,10 +64,40 @@
     <x:String x:Key="SwitchToTableBtn">Таблица</x:String>
     <x:String x:Key="SwitchToJsonTip">Переключить в редактор JSON</x:String>
     <x:String x:Key="SwitchToTableTip">Применить изменения и вернуться к таблице</x:String>
-    <x:String x:Key="PrettifyJsonTip">Форматировать JSON (с отступами)</x:String>
-    <x:String x:Key="MinifyJsonTip">Свернуть JSON в одну строку</x:String>
     <x:String x:Key="JsonFindTip">Поиск и замена (Ctrl+F / Ctrl+H)</x:String>
     <x:String x:Key="JsonAppliedMsg">JSON применён успешно</x:String>
+    <x:String x:Key="OpenDocument">Открыть файл</x:String>
+    <x:String x:Key="OpenDocumentTip">Открыть файл JSON, XML, TXT или CraftHub</x:String>
+    <x:String x:Key="DocumentFileFilter">Файлы JSON, XML, TXT и CraftHub</x:String>
+    <x:String x:Key="NewXmlDocument">Новый XML</x:String>
+    <x:String x:Key="XmlFileFilter">Файлы XML</x:String>
+    <x:String x:Key="SwitchToXmlTip">Переключиться на исходный код XML</x:String>
+    <x:String x:Key="PrettifyDocumentTip">Форматировать с отступами</x:String>
+    <x:String x:Key="MinifyDocumentTip">Удалить пробелы форматирования</x:String>
+    <x:String x:Key="InvalidXmlError">Некорректный XML</x:String>
+    <x:String x:Key="XmlDtdTextOnly">XML с DTD можно редактировать в режиме исходного кода.</x:String>
+    <x:String x:Key="XmlFormatDepthError">Отступы поддерживаются для XML с глубиной вложенности до {0} уровней.</x:String>
+    <x:String x:Key="XmlNodeKind">Узел</x:String>
+    <x:String x:Key="XmlNodeName">Имя</x:String>
+    <x:String x:Key="XmlNodeValue">Значение</x:String>
+    <x:String x:Key="XmlNodeElement">Элемент</x:String>
+    <x:String x:Key="XmlNodeAttribute">Атрибут</x:String>
+    <x:String x:Key="XmlNodeText">Текст</x:String>
+    <x:String x:Key="XmlNodeCDATA">CDATA</x:String>
+    <x:String x:Key="XmlNodeComment">Комментарий</x:String>
+    <x:String x:Key="XmlNodeProcessingInstruction">Инструкция обработки</x:String>
+    <x:String x:Key="XmlNodeWhitespace">Пробелы</x:String>
+    <x:String x:Key="XmlNodeSignificantWhitespace">Пробелы</x:String>
+    <x:String x:Key="XmlAddElement">Добавить элемент</x:String>
+    <x:String x:Key="XmlAddAttribute">Добавить атрибут</x:String>
+    <x:String x:Key="XmlAddText">Добавить текст</x:String>
+    <x:String x:Key="XmlDeleteNode">Удалить узел</x:String>
+    <x:String x:Key="XmlTableEditError">Не удалось изменить XML. {0}</x:String>
+    <x:String x:Key="XmlTableEditDescription">Правка XML</x:String>
+    <x:String x:Key="XmlNamespaceEditError">Объявления пространств имён можно изменить в исходном коде XML.</x:String>
+    <x:String x:Key="XmlUnknownPrefixError">Префикс пространства имён «{0}» здесь не объявлен.</x:String>
+    <x:String x:Key="XmlDuplicateAttributeError">Атрибут «{0}» уже существует.</x:String>
+    <x:String x:Key="XmlNodeValueError">Значение содержит недопустимую последовательность для этого узла XML ({0}).</x:String>
     <x:String x:Key="InvalidJsonError">Некорректный JSON</x:String>
     <x:String x:Key="PasteRowsFromClipboard">Добавить строки из буфера</x:String>
     <x:String x:Key="CutRowsAndSaveToClipboard">Вырезать выделенные строки и сохранить в буфер</x:String>
@@ -272,10 +300,10 @@
     <x:String x:Key="CtxCopyPath">Копировать путь</x:String>
     <x:String x:Key="PathCopiedMsg">Путь скопирован в буфер обмена</x:String>
     <x:String x:Key="FolderOpenedMsg">Папка '{0}' открыта</x:String>
-    <x:String x:Key="NewFileTip">Новый JSON-файл</x:String>
+    <x:String x:Key="NewFileTip">Новый файл JSON или XML</x:String>
     <x:String x:Key="CtxNewFile">Новый файл…</x:String>
     <x:String x:Key="NewFileTitle">Новый файл</x:String>
-    <x:String x:Key="NewFilePrompt">Введите имя нового файла.</x:String>
+    <x:String x:Key="NewFilePrompt">Введите имя файла. Для XML укажите расширение .xml.</x:String>
     <x:String x:Key="NewFileWatermark">Имя файла</x:String>
     <x:String x:Key="InvalidFileNameMsg">Недопустимое имя файла.</x:String>
     <x:String x:Key="FileExistsMsg">Файл '{0}' уже существует.</x:String>

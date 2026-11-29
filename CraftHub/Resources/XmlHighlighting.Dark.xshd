@@ -1,0 +1,24 @@
+<SyntaxDefinition name="XML Dark" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+  <Color name="Tag" foreground="#93C5FD" />
+  <Color name="Attribute" foreground="#C4B5FD" />
+  <Color name="Value" foreground="#86EFAC" />
+  <Color name="Comment" foreground="#94A3B8" />
+  <Color name="Declaration" foreground="#FDA4AF" />
+  <Color name="Entity" foreground="#FDE68A" />
+  <RuleSet>
+    <Span color="Comment" multiline="true" begin="&lt;!--" end="--&gt;" />
+    <Span color="Value" multiline="true" begin="&lt;!\[CDATA\[" end="\]\]&gt;" />
+    <Span color="Declaration" multiline="true" begin="&lt;\?" end="\?&gt;" />
+    <Span color="Tag" multiline="true" begin="&lt;" end="&gt;">
+      <RuleSet>
+        <Span color="Value" multiline="true" begin='"' end='"' ruleSet="Entities" />
+        <Span color="Value" multiline="true" begin="'" end="'" ruleSet="Entities" />
+        <Rule color="Attribute">[\w:.-]+(?=\s*=)</Rule>
+      </RuleSet>
+    </Span>
+    <Import ruleSet="Entities" />
+  </RuleSet>
+  <RuleSet name="Entities">
+    <Rule color="Entity">&amp;[#\w:.-]+;</Rule>
+  </RuleSet>
+</SyntaxDefinition>

@@ -207,7 +207,7 @@ public partial class FileExplorerViewModel : ViewModelBase
     [RelayCommand]
     private Task NewFile() => CreateNewFileAsync(RootPath);
 
-    /// <summary>Creates a new empty JSON file inside <paramref name="directory"/>, then opens it.</summary>
+    /// <summary>Creates and opens a JSON or XML file inside <paramref name="directory"/>.</summary>
     public async Task CreateNewFileAsync(string? directory)
     {
         if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory)) return;
@@ -219,8 +219,9 @@ public partial class FileExplorerViewModel : ViewModelBase
             Localizer.Get("NewFileWatermark"));
         if (string.IsNullOrWhiteSpace(input)) return;
 
-        // Files are always .json — the user types only the name.
-        var name = Path.GetFileNameWithoutExtension(input.Trim()) + ".json";
+        var trimmed = input.Trim();
+        var isXml = XmlDocumentText.IsXmlFile(trimmed);
+        var name = Path.GetFileNameWithoutExtension(trimmed) + (isXml ? XmlDocumentText.Extension : ".json");
 
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
@@ -237,7 +238,9 @@ public partial class FileExplorerViewModel : ViewModelBase
 
         try
         {
-            await File.WriteAllTextAsync(fullPath, "[]", Encoding.UTF8);
+            await using var file = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            await using var writer = new StreamWriter(file, isXml ? XmlDocumentText.Utf8 : Encoding.UTF8);
+            await writer.WriteAsync(isXml ? XmlDocumentText.NewDocument : "[]");
         }
         catch (Exception ex)
         {
@@ -246,7 +249,8 @@ public partial class FileExplorerViewModel : ViewModelBase
         }
 
         NotifyFileSaved(fullPath);          // reveal it in the tree
-        NewFileRequested?.Invoke(fullPath); // open a fresh tab bound to it
+        if (isXml) FileOpenRequested?.Invoke(fullPath);
+        else NewFileRequested?.Invoke(fullPath);
     }
 
     /// <summary>Refreshes the directory node that contains <paramref name="path"/> so a new/saved file appears.</summary>
@@ -365,7 +369,7 @@ public partial class FileExplorerViewModel : ViewModelBase
                 File.Delete(item.FullPath);
                 // An orphaned sidecar for a deleted document is never useful — no separate
                 // confirmation for this half, deleting the main file already needed one.
-                SidecarFileIO.Delete(item.FullPath);
+                if (!XmlDocumentText.IsXmlFile(item.FullPath)) SidecarFileIO.Delete(item.FullPath);
             }
         }
         catch (Exception ex)
@@ -483,7 +487,7 @@ public partial class FileExplorerViewModel : ViewModelBase
             // A JSON document's formula sidecar (if any) travels with it — explorer copy/move
             // doesn't know about "open tabs," so this is the one place that has to handle it for
             // documents that aren't currently open in the app.
-            if (!isDir) SidecarFileIO.TagAlong(source, destination, move);
+            if (!isDir && !XmlDocumentText.IsXmlFile(source)) SidecarFileIO.TagAlong(source, destination, move);
         }
         catch (Exception ex)
         {
@@ -648,7 +652,7 @@ public partial class FileExplorerViewModel : ViewModelBase
                 }
             }
 
-            foreach (var file in FileSystemItemViewModel.EnumerateJsonFiles(directory))
+            foreach (var file in FileSystemItemViewModel.EnumerateVisibleDocuments(directory))
             {
                 if (budget-- <= 0) break;
                 if (Path.GetFileName(file).Contains(query, StringComparison.OrdinalIgnoreCase))

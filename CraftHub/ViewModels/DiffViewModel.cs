@@ -107,6 +107,7 @@ public sealed partial class DiffViewModel : ObservableObject
     /// sides and recomputes the diff. Can be shared between several diffs (the comparer passes one
     /// instance to every pair) so their option flyouts never drift apart.</summary>
     public CompareOptionsViewModel Options { get; }
+    public bool UseJsonOptions { get; }
 
     [ObservableProperty] private IReadOnlyList<MinimapMarker> _minimapMarkers = Array.Empty<MinimapMarker>();
 
@@ -140,9 +141,10 @@ public sealed partial class DiffViewModel : ObservableObject
 
     /// <param name="options">Pass an existing instance to share one set of options across several
     /// diffs; omit it for a standalone diff with its own.</param>
-    public DiffViewModel(CompareOptionsViewModel? options = null)
+    public DiffViewModel(CompareOptionsViewModel? options = null, bool useJsonOptions = true)
     {
         Options = options ?? new CompareOptionsViewModel();
+        UseJsonOptions = useJsonOptions;
 
         // The two modes have independent row lists, so switching resets the navigation cursor.
         PropertyChanged += (_, e) =>
@@ -152,7 +154,7 @@ public sealed partial class DiffViewModel : ObservableObject
         };
 
         // Re-normalizing changes the text itself, so the whole diff has to be recomputed.
-        Options.Changed += () => _ = RecomputeAsync();
+        if (UseJsonOptions) Options.Changed += () => _ = RecomputeAsync();
     }
 
     partial void OnIsSideBySideChanged(bool value) => OnPropertyChanged(nameof(IsUnified));
@@ -171,7 +173,7 @@ public sealed partial class DiffViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var options = Options.ToSnapshot();
+            var options = UseJsonOptions ? Options.ToSnapshot() : null;
             var oldRaw = _oldText;
             var newRaw = _newText;
 
@@ -179,23 +181,29 @@ public sealed partial class DiffViewModel : ObservableObject
             {
                 // Invalid JSON still gets a text diff (canonicalize returns it untouched) — only
                 // the structural comparison is unavailable, which the window surfaces separately.
-                var oldValid = JsonDiffHelper.TryParseJson(oldRaw, out var oldDoc, out _);
-                var newValid = JsonDiffHelper.TryParseJson(newRaw, out var newDoc, out _);
-                oldDoc?.Dispose();
-                newDoc?.Dispose();
+                var normOld = oldRaw;
+                var normNew = newRaw;
+                var invalidJson = false;
+                if (options != null)
+                {
+                    var oldValid = JsonDiffHelper.TryParseJson(oldRaw, out var oldDoc, out _);
+                    var newValid = JsonDiffHelper.TryParseJson(newRaw, out var newDoc, out _);
+                    oldDoc?.Dispose();
+                    newDoc?.Dispose();
+                    invalidJson = !oldValid || !newValid;
+                    normOld = JsonDiffHelper.CanonicalizeForDiff(oldRaw, options);
+                    normNew = JsonDiffHelper.CanonicalizeForDiff(newRaw, options);
+                }
 
-                var normOld = JsonDiffHelper.CanonicalizeForDiff(oldRaw, options);
-                var normNew = JsonDiffHelper.CanonicalizeForDiff(newRaw, options);
-
-                var sbs = DiffEngine.ComputeSideBySide(normOld, normNew);
-                var unified = DiffEngine.ComputeUnified(normOld, normNew);
+                var sbs = DiffEngine.ComputeSideBySide(normOld, normNew, ignoreWhitespace: UseJsonOptions);
+                var unified = DiffEngine.ComputeUnified(normOld, normNew, ignoreWhitespace: UseJsonOptions);
                 var (added, removed, changed) = DiffEngine.CountChanges(sbs);
 
                 var allSideBySide = BuildSideBySideRows(sbs);
                 var allUnified = BuildUnifiedLines(unified);
 
                 return (
-                    Invalid: !oldValid || !newValid,
+                    Invalid: invalidJson,
                     NormOld: normOld,
                     NormNew: normNew,
                     AllSideBySide: allSideBySide,
