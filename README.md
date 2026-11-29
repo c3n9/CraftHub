@@ -1,58 +1,58 @@
 <p align="center">
-    <img width="1012" height="540" alt="Frame 47983" src="https://github.com/user-attachments/assets/7b1186b4-3be1-45a6-906f-d2fef00751d9" alt="CraftHub banner" />
+  <img src="build-resources/horizontal_banner.png" width="720" alt="CraftHub" />
 </p>
 
-**CraftHub provides an intuitive platform for uploading existing programming language classes or creating new ones from scratch. With the ability to save and manage your custom classes, as well as effortlessly generate and export JSON files.**
+# CraftHub
 
-[**→ Install from VS Code Marketplace**](https://marketplace.visualstudio.com/items?itemName=c3n9.crafthub)
+CraftHub is a desktop editor for JSON and XML on Windows, macOS, and Linux. Open a config in a table, switch to its source for a larger edit, and review the changes before saving.
 
-## Сommunity solutions
-
-[**Web version from tonyswity with a focus on class generation**](https://tonyswity.github.io/JSONparser/)
-
-## Features
-
-1. **Class Upload and Creation**
-   - CraftHub allows you to upload pre-existing programming language classes or create new ones with ease.
-   - The intuitive interface ensures a seamless experience, making it accessible for users of all skill levels.
-   - Whether you want to explore existing classes or build your own, CraftHub has you covered.
-2. **Custom Class Management**
-   - CraftHub provides a robust system for managing your custom classes.
-   - Once you've created or uploaded a class, you can save and organize it within the application.
-3. **JSON Generation and Export**
-   - CraftHub simplifies the process of working with JSON files.
-   - Easily fill in the required data within the application, and CraftHub will generate the corresponding JSON representation.
-   - With just a few clicks, you can export the JSON file, ready to be utilized in your projects.
-4. **JSON Comparison**
-   - **Changes** shows what you edited in the current document against its last saved version — available in both table and JSON mode, and offered for confirmation right before saving.
-   - The standalone **JSON Comparer** compares 2 to 6 documents at once: paste text, open files or drop them in. Every panel is compared against the first one, and each pair gets its own result tab.
-   - Diffs are shown side by side or unified, with word-level highlighting, change navigation (F7 / F8), a minimap and collapsed runs of unchanged lines — plus a structural tab listing exactly which JSON paths were added, removed or changed.
-   - Tune what counts as a difference: ignore key order, array element order, letter case, null and empty values, or specific paths such as `$.updatedAt`.
-   - Export any comparison as a unified `.patch`, a JSON Patch (RFC 6902), or a Markdown / HTML report.
-
-**Start your coding adventure with CraftHub today, and empower yourself with a seamless, personalized experience!**
+[Download CraftHub](https://github.com/c3n9/CraftHub/releases) · [VS Code extension](https://marketplace.visualstudio.com/items?itemName=c3n9.crafthub) · [Статья об XML-редакторе](docs/crafthub-xml.md)
 
 ## Screenshots
 
+These screenshots use sample device configurations. Click any image for the full-size view.
 
-<img width="1582" height="971" alt="Screen 1" src="https://github.com/user-attachments/assets/fdd7f1d2-118d-4004-b1f7-f0bf20330f46" />
+<table>
+  <tr>
+    <th width="50%">JSON table</th>
+    <th width="50%">XML table</th>
+  </tr>
+  <tr>
+    <td><a href="docs/screenshots/json-table.png"><img src="docs/screenshots/json-table.png" alt="JSON table with five sample devices and their polling intervals" /></a></td>
+    <td><a href="docs/screenshots/xml-table.png"><img src="docs/screenshots/xml-table.png" alt="XML table with device elements, attributes, and an edited polling interval" /></a></td>
+  </tr>
+  <tr>
+    <th>XML source</th>
+    <th>Changes before saving</th>
+  </tr>
+  <tr>
+    <td><a href="docs/screenshots/xml-source.png"><img src="docs/screenshots/xml-source.png" alt="Syntax-highlighted XML source with the new 500 ms polling interval selected" /></a></td>
+    <td><a href="docs/screenshots/xml-changes.png"><img src="docs/screenshots/xml-changes.png" alt="Side-by-side comparison showing a polling interval change from 1000 to 500 ms" /></a></td>
+  </tr>
+</table>
 
-<img width="762" height="640" alt="Screen 2" src="https://github.com/user-attachments/assets/2e865d49-4b87-418d-ad21-0192a5510e05" />
+## Features
 
-<img width="1582" height="971" alt="Screen 3" src="https://github.com/user-attachments/assets/7b23585f-ce22-4907-a908-9eb25ccab966" />
+- **JSON editing.** Import an existing file, review the detected field types, and edit records in a table. Use the source editor for direct changes or open nested objects and arrays from their cells.
+- **XML editing.** Edit elements, attributes, and text in a table that follows the document hierarchy. Switch to the source for syntax highlighting, find and replace, formatting, and validation. Files with a DTD open in source mode.
+- **Change review.** Compare your current JSON or XML document with the saved version. The standalone JSON comparer accepts two to six documents and supports comparison options, structural differences, and patch export.
+- **Formulas and portable workspaces.** Use spreadsheet-style formulas in JSON tables. Keep the formulas in a `.formulas.json` sidecar or export the schema, data, and formulas together as a `.crhb` bundle.
+- **C# class import and export.** Build a JSON table schema from a C# class or generate a class from an existing schema.
 
-<img width="1582" height="971" alt="Screen 4" src="https://github.com/user-attachments/assets/d21a0119-c00b-4dcc-b795-9be17ec8549b" />
+## Run from source
 
-<img width="1582" height="971" alt="Screen 5" src="https://github.com/user-attachments/assets/e2079ccc-0db6-49a9-9e59-0b3200062cf7" />
+Install the .NET 10 SDK and run the following commands in a terminal.
 
-<img width="1202" height="782" alt="Screen 6" src="https://github.com/user-attachments/assets/aeb9a5e5-e53f-4a99-9421-ab2995dc821e" />
+```sh
+git clone https://github.com/c3n9/CraftHub.git
+cd CraftHub
+dotnet run --project CraftHub/CraftHub.csproj
+```
 
-<img width="1202" height="782" alt="Screen 7" src="https://github.com/user-attachments/assets/2c8853f1-5770-44ee-ab0c-361e6890e768" />
+For a packaged desktop build, see [GitHub Releases](https://github.com/c3n9/CraftHub/releases).
 
-<img width="1202" height="782" alt="Screen 8" src="https://github.com/user-attachments/assets/0c527291-59ec-427c-beae-fdd45b9df637" />
+## Community
 
-<img width="1202" height="782" alt="Screen 9" src="https://github.com/user-attachments/assets/5137a4f5-201b-4afa-8100-a522a160407b" />
-
-<img width="1202" height="782" alt="Screen 10" src="https://github.com/user-attachments/assets/ef27cd8a-d7d7-4a92-8b76-42c10ef570e5" />
-
-
+- [Report a bug or suggest a feature](https://github.com/c3n9/CraftHub/issues)
+- [Web tool for class generation by tonyswity](https://tonyswity.github.io/JSONparser/)
+- [License](LICENSE)
