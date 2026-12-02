@@ -85,3 +85,9 @@ chmod a+x ./make-rpm.sh
 ./make-rpm.sh ./staging_folder x86_64 ./crafthub_x86_64.rpm
 echo ".rpm created"
 
+# Package the self-contained app after the installers are built.
+mkdir -p ./build
+cp ../LICENSE ./staging_folder/usr/share/crafthub/
+touch ./staging_folder/usr/share/crafthub/crafthub.portable
+tar -czf ./build/crafthub_linux_x64_portable.tar.gz -C ./staging_folder/usr/share crafthub
+

@@ -83,3 +83,9 @@ echo ".deb created"
 chmod a+x ./make-rpm.sh
 ./make-rpm.sh ./staging_folder_arm64 aarch64 ./crafthub_aarch64.rpm
 echo ".rpm created"
+
+# Package the self-contained app after the installers are built.
+mkdir -p ./build
+cp ../LICENSE ./staging_folder_arm64/usr/share/crafthub/
+touch ./staging_folder_arm64/usr/share/crafthub/crafthub.portable
+tar -czf ./build/crafthub_linux_arm64_portable.tar.gz -C ./staging_folder_arm64/usr/share crafthub

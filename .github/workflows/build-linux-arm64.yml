@@ -25,7 +25,7 @@ jobs:
       - name: Install rpmbuild
         run: sudo apt-get update && sudo apt-get install -y rpm
 
-      - name: Build project and hash computer
+      - name: Build Linux packages and portable archive
         run: | 
           cd build-linux
           chmod a+x ./buildArm64.sh
@@ -39,6 +39,7 @@ jobs:
           files: |
             ./build-linux/crafthub_arm64.deb
             ./build-linux/crafthub_aarch64.rpm
+            ./build-linux/build/crafthub_linux_arm64_portable.tar.gz
           # Loud, not silent. The default is to skip a file that is not there, which published a
           # release with the .deb and no .rpm and reported the job green.
           fail_on_unmatched_files: true

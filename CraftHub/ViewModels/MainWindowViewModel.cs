@@ -258,16 +258,21 @@ public partial class MainWindowViewModel : ViewModelBase
     private async Task DownloadAndStartUpdate()
     {
         var ls = Services.LanguageService.Instance;
-        var confirmed = await _dialogService.ShowConfirmAsync(
-            ls.Get("NewVersionTitle"),
-            ls.Get("NewVersionConfirmMsg"));
-        if (!confirmed)
-        {
-            return;
-        }
 
         try
         {
+            if (File.Exists(Path.Combine(AppContext.BaseDirectory, "crafthub.portable")))
+            {
+                Process.Start(new ProcessStartInfo("https://github.com/c3n9/CraftHub/releases/latest") { UseShellExecute = true });
+                return;
+            }
+
+            var confirmed = await _dialogService.ShowConfirmAsync(
+                ls.Get("NewVersionTitle"),
+                ls.Get("NewVersionConfirmMsg"));
+            if (!confirmed)
+                return;
+
             if (_latestRelease?.Assets == null)
             {
                 await _dialogService.ShowMessageAsync(ls.Get("ErrorTitle"), ls.Get("NoReleaseInfoMsg"));

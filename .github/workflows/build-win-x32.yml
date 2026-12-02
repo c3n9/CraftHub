@@ -22,16 +22,13 @@ jobs:
           echo "version=$version" >> $GITHUB_OUTPUT
           echo "Version read from version.txt: $version"
 
-      - name: Install nsis
+      - name: Install packaging tools
         run: | 
           sudo dpkg --add-architecture i386
-          sudo apt-get install -y nsis nsis-doc nsis-pluginapi software-properties-common apt-transport-https
+          sudo apt-get install -y nsis nsis-doc nsis-pluginapi software-properties-common apt-transport-https zip
 
-      - name: Build project and hash computer
-        run: | 
-          cd build-win
-          chmod a+x ./build32.sh
-          ./build32.sh
+      - name: Build installer and portable ZIP
+        run: bash ./build-win/build32.sh
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
@@ -40,5 +37,7 @@ jobs:
           name: Release v${{ steps.version.outputs.version }}
           files: |
             ./build-win/crafthub_x86.exe
+            ./build-win/build/crafthub_x86_portable.zip
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

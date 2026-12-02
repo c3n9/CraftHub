@@ -8,6 +8,15 @@ CraftHub is a desktop editor for JSON and XML on Windows, macOS, and Linux. Open
 
 [Download CraftHub](https://github.com/c3n9/CraftHub/releases)
 
+### Portable CraftHub
+
+The portable archives include .NET and run from an extracted folder with regular user permissions.
+
+- **Windows.** Download `crafthub_x64_portable.zip`, `crafthub_x86_portable.zip`, or `crafthub_arm64_portable.zip` for your architecture. Extract the entire ZIP and run `CraftHub.exe`.
+- **Linux.** Download `crafthub_linux_x64_portable.tar.gz` or `crafthub_linux_arm64_portable.tar.gz`. Extract the archive and run `./crafthub/CraftHub` from the directory where you extracted it. The app uses your distribution's system and desktop libraries.
+
+To update, close CraftHub and extract the new archive to a fresh folder.
+
 ## Screenshots
 
 These screenshots use sample device configurations. Click any image for the full-size view.
